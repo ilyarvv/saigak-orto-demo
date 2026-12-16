@@ -18,9 +18,20 @@ from .atlas_pose import PoseCandidate
 # Original: https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet
 # The adjacent MIT license applies to these YuNet weights. Keep the pinned
 # digest when refreshing the model; no runtime network request is allowed.
+SIZE = 512
 MODEL = Path(__file__).with_name("models") / "face_detection_yunet_2023mar.onnx"
 MODEL_SHA256 = "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"
-SIZE = 512
+
+
+def _face_detector(threshold):
+    import cv2
+
+    # OpenCV's ONNX file reader can fail on Windows paths with Cyrillic names.
+    weights = np.frombuffer(MODEL.read_bytes(), dtype=np.uint8)
+    return cv2.FaceDetectorYN.create(
+        "onnx", weights, np.empty(0, dtype=np.uint8), (SIZE, SIZE),
+        score_threshold=float(threshold), nms_threshold=.3, top_k=30,
+    )
 
 
 @dataclass
@@ -226,7 +237,6 @@ def detect_face(mesh, poses, *, max_poses=8, threshold=.75):
     ``poses`` are atlas_pose.PoseCandidate values. The detector does no
     downloading, training, filesystem writes, or network access at runtime.
     """
-    import cv2
 
     if not MODEL.is_file():
         return []
@@ -235,8 +245,7 @@ def detect_face(mesh, poses, *, max_poses=8, threshold=.75):
         return []
     normals = _surface_normals(np.asarray(mesh.vertices, dtype=float),
                                np.asarray(mesh.faces, dtype=np.int64))
-    detector = cv2.FaceDetectorYN.create(str(MODEL), "", (SIZE, SIZE),
-                                          score_threshold=float(threshold), nms_threshold=.3, top_k=30)
+    detector = _face_detector(threshold)
     result = []
     for pose in poses:
         observations = []
@@ -331,7 +340,6 @@ def recover_face(mesh, poses=(), *, threshold=.75, exhaustive=False):
     from at least three nearby views. Set ``exhaustive`` to retain distinct
     competing facial regions when resolving an ambiguous result.
     """
-    import cv2
     from .atlas_pose import _normalise
 
     if not MODEL.is_file() or not len(mesh.faces):
@@ -339,8 +347,7 @@ def recover_face(mesh, poses=(), *, threshold=.75, exhaustive=False):
     origin, scale, _, _, basis = _normalise(mesh)
     normals = _surface_normals(np.asarray(mesh.vertices, dtype=float),
                                np.asarray(mesh.faces, dtype=np.int64))
-    detector = cv2.FaceDetectorYN.create(str(MODEL), "", (SIZE, SIZE),
-                                          score_threshold=float(threshold), nms_threshold=.3, top_k=30)
+    detector = _face_detector(threshold)
     results = []
     for direction in _sphere_directions(basis):
         for roll in range(4):

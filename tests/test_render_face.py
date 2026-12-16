@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
 
+from saigak_orto import render_face
 from saigak_orto.atlas_pose import PoseCandidate, pose_candidates
 from saigak_orto.geometry import Mesh, load_stl, snap_to_surface
 from saigak_orto.render_face import MODEL, MODEL_SHA256, SIZE, detect_face, recover_face, _camera_direction, render_cpu, _pick
@@ -25,6 +26,15 @@ def _training_scan(number):
 def test_bundled_model_is_original_redistributable_yunet():
     assert hashlib.sha256(MODEL.read_bytes()).hexdigest() == MODEL_SHA256
     assert (MODEL.parent / "face_detection_yunet_LICENSE.txt").read_text(encoding="utf-8").startswith("MIT License")
+
+
+def test_yunet_loads_from_cyrillic_path(tmp_path, monkeypatch):
+    model = tmp_path / "Тест Дом" / MODEL.name
+    model.parent.mkdir()
+    model.write_bytes(MODEL.read_bytes())
+    monkeypatch.setattr(render_face, "MODEL", model)
+    detector = render_face._face_detector(0.5)
+    assert detector.getInputSize() == (SIZE, SIZE)
 
 
 def test_training_scan_has_multiview_surface_face_evidence():
