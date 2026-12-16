@@ -213,8 +213,10 @@ def test_two_batch_processes_never_replace_shared_output(tmp_path):
     source, target = tmp_path / "input", tmp_path / "output"
     make_case(source, "normal")
     cmd = [sys.executable, "-m", "saigak_orto.batch", str(source), str(target)]
-    a = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    b = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    # Only check that output exists. Windows child processes may use a different
+    # code page from a parent running in Python UTF-8 mode.
+    a = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    b = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     out_a, err_a = a.communicate(timeout=60)
     out_b, err_b = b.communicate(timeout=60)
     assert a.returncode == b.returncode == 0, (err_a, err_b)
