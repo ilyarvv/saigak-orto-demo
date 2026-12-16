@@ -1,0 +1,2 @@
+scan_id,status,reason,CI_pct,CVA_mm,CVAI_pct,length_mm,width_mm,diagonal_1_mm,diagonal_2_mm,section_perimeter_mm
+demo-normal,ok,,83.13264642,2.932516168e-07,1.95397303e-07,158.3102565,131.6075058,150.0796642,150.0796645,456.2863844

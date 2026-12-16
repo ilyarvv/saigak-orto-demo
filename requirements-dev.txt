@@ -1,0 +1,4 @@
+-r requirements.txt
+scikit-learn==1.9.1
+pytest==9.2.0
+PySide6-Pdf==6.12.0.140
